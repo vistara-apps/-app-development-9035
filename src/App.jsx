@@ -1,28 +1,46 @@
-import React from 'react'
-import { Routes, Route } from 'react-router-dom'
-import { AppProvider } from './context/AppContext'
+import React, { useState, useEffect } from 'react'
 import AppShell from './components/AppShell'
-import Dashboard from './pages/Dashboard'
-import Events from './pages/Events'
-import Vendors from './pages/Vendors'
-import Venues from './pages/Venues'
-import Tasks from './pages/Tasks'
+import Dashboard from './components/Dashboard'
+import EventManagement from './components/EventManagement'
+import VendorManagement from './components/VendorManagement'
+import VenueBooking from './components/VenueBooking'
+import AttendeeTracking from './components/AttendeeTracking'
+import TaskManagement from './components/TaskManagement'
+import BudgetingReporting from './components/BudgetingReporting'
+import { EventProvider } from './context/EventContext'
 
 function App() {
+  const [currentView, setCurrentView] = useState('dashboard')
+
+  const renderCurrentView = () => {
+    switch (currentView) {
+      case 'dashboard':
+        return <Dashboard />
+      case 'events':
+        return <EventManagement />
+      case 'vendors':
+        return <VendorManagement />
+      case 'venues':
+        return <VenueBooking />
+      case 'attendees':
+        return <AttendeeTracking />
+      case 'tasks':
+        return <TaskManagement />
+      case 'budget':
+        return <BudgetingReporting />
+      default:
+        return <Dashboard />
+    }
+  }
+
   return (
-    <AppProvider>
+    <EventProvider>
       <div className="min-h-screen bg-background">
-        <AppShell>
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/events" element={<Events />} />
-            <Route path="/vendors" element={<Vendors />} />
-            <Route path="/venues" element={<Venues />} />
-            <Route path="/tasks" element={<Tasks />} />
-          </Routes>
+        <AppShell currentView={currentView} setCurrentView={setCurrentView}>
+          {renderCurrentView()}
         </AppShell>
       </div>
-    </AppProvider>
+    </EventProvider>
   )
 }
 

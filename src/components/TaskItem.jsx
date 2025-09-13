@@ -1,78 +1,93 @@
 import React from 'react'
-import { Calendar, User, Check, Clock } from 'lucide-react'
-import { format } from 'date-fns'
-import { useAppContext } from '../context/AppContext'
+import { Calendar, User, MoreVertical, Trash2 } from 'lucide-react'
+import { format, isPast, isToday } from 'date-fns'
 
-export default function TaskItem({ task, variant = 'pending' }) {
-  const { dispatch } = useAppContext()
-  const isCompleted = task.status === 'completed' || variant === 'completed'
-  
-  const handleStatusChange = () => {
-    dispatch({
-      type: 'UPDATE_TASK_STATUS',
-      payload: {
-        id: task.id,
-        status: isCompleted ? 'pending' : 'completed'
-      }
-    })
+export default function TaskItem({ task, eventName, onUpdate, onDelete, variant = 'default' }) {
+  const dueDate = new Date(task.dueDate)
+  const isOverdue = isPast(dueDate) && !isToday(dueDate) && task.status !== 'completed'
+  const isDueToday = isToday(dueDate)
+
+  const getStatusColor = () => {
+    switch (task.status) {
+      case 'completed': return 'border-success bg-success/5'
+      case 'in-progress': return 'border-primary bg-primary/5'
+      case 'pending': return 'border-warning bg-warning/5'
+      default: return 'border-gray-200 bg-white'
+    }
   }
-  
+
+  const getPriorityIndicator = () => {
+    if (isOverdue) return 'border-l-4 border-l-error'
+    if (isDueToday) return 'border-l-4 border-l-warning'
+    return ''
+  }
+
+  const handleDragStart = (e) => {
+    e.dataTransfer.setData('text/plain', task.id.toString())
+  }
+
+  const handleStatusChange = (newStatus) => {
+    onUpdate(task.id, { status: newStatus })
+  }
+
   return (
-    <div className={`card hover:shadow-md transition-all ${
-      isCompleted ? 'bg-gray-50 opacity-75' : ''
-    }`}>
-      <div className="flex items-start space-x-4">
-        <button
-          onClick={handleStatusChange}
-          className={`flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
-            isCompleted
-              ? 'bg-success border-success text-white'
-              : 'border-gray-300 hover:border-primary'
-          }`}
-        >
-          {isCompleted && <Check className="h-3 w-3" />}
-        </button>
-        
-        <div className="flex-1 min-w-0">
-          <h3 className={`text-base font-medium ${
-            isCompleted ? 'line-through text-gray-500' : 'text-gray-900'
-          }`}>
-            {task.name}
-          </h3>
-          
-          <p className={`text-sm mt-1 ${
-            isCompleted ? 'text-gray-400' : 'text-gray-600'
-          }`}>
-            {task.description}
-          </p>
-          
-          <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-4 mt-3 space-y-2 sm:space-y-0">
-            <div className="flex items-center text-sm text-gray-500">
-              <Calendar className="h-4 w-4 mr-2" />
-              Due: {format(new Date(task.dueDate), 'MMM d, yyyy')}
-            </div>
-            
-            <div className="flex items-center text-sm text-gray-500">
-              <User className="h-4 w-4 mr-2" />
-              {task.assignee}
-            </div>
-            
-            <div className="flex items-center">
-              {isCompleted ? (
-                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-success bg-opacity-10 text-success">
-                  <Check className="h-3 w-3 mr-1" />
-                  Completed
-                </span>
-              ) : (
-                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-warning bg-opacity-10 text-warning">
-                  <Clock className="h-3 w-3 mr-1" />
-                  Pending
-                </span>
-              )}
-            </div>
-          </div>
+    <div
+      draggable
+      onDragStart={handleDragStart}
+      className={`card p-3 cursor-move hover:shadow-popover transition-shadow duration-base ${getStatusColor()} ${getPriorityIndicator()}`}
+    >
+      <div className="flex items-start justify-between mb-2">
+        <h4 className="text-sm font-medium text-gray-900 line-clamp-2">{task.name}</h4>
+        <div className="flex items-center space-x-1">
+          <select
+            value={task.status}
+            onChange={(e) => handleStatusChange(e.target.value)}
+            className="text-xs border-none bg-transparent focus:ring-0 text-gray-600"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <option value="pending">Pending</option>
+            <option value="in-progress">In Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete(task.id)
+            }}
+            className="p-1 text-gray-400 hover:text-error rounded"
+          >
+            <Trash2 className="w-3 h-3" />
+          </button>
         </div>
       </div>
+      
+      <p className="text-xs text-gray-600 mb-3 line-clamp-2">{task.description}</p>
+      
+      <div className="space-y-2">
+        <div className="flex items-center text-xs text-gray-500">
+          <Calendar className="w-3 h-3 mr-1" />
+          <span className={isOverdue ? 'text-error font-medium' : isDueToday ? 'text-warning font-medium' : ''}>
+            {format(dueDate, 'MMM dd, yyyy')}
+          </span>
+          {isOverdue && <span className="ml-1 text-error">(Overdue)</span>}
+          {isDueToday && <span className="ml-1 text-warning">(Due Today)</span>}
+        </div>
+        
+        <div className="flex items-center text-xs text-gray-500">
+          <User className="w-3 h-3 mr-1" />
+          <span>{task.assignee}</span>
+        </div>
+        
+        <div className="text-xs text-gray-500">
+          <span className="font-medium">Event:</span> {eventName}
+        </div>
+      </div>
+      
+      {task.status === 'completed' && (
+        <div className="mt-2 pt-2 border-t border-gray-200">
+          <span className="text-xs text-success font-medium">✓ Completed</span>
+        </div>
+      )}
     </div>
   )
 }

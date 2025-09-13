@@ -1,50 +1,75 @@
 import React from 'react'
-import { Calendar, Users, DollarSign, MapPin } from 'lucide-react'
-import { format } from 'date-fns'
+import { useEventContext } from '../context/EventContext'
+import { Calendar, MapPin, Users, Clock } from 'lucide-react'
+import { format, isToday, isTomorrow, isAfter } from 'date-fns'
 
 export default function EventCard({ event, variant = 'default' }) {
-  const isUpcoming = variant === 'upcoming' || event.status === 'upcoming'
-  
+  const { getVenueById } = useEventContext()
+  const venue = getVenueById(event.venueId)
+  const eventDate = new Date(event.date)
+
+  const getDateDisplay = () => {
+    if (isToday(eventDate)) return 'Today'
+    if (isTomorrow(eventDate)) return 'Tomorrow'
+    return format(eventDate, 'MMM dd, yyyy')
+  }
+
+  const getStatusColor = () => {
+    switch (event.status) {
+      case 'planning': return 'bg-warning text-white'
+      case 'confirmed': return 'bg-success text-white'
+      case 'completed': return 'bg-gray-500 text-white'
+      default: return 'bg-gray-300 text-gray-700'
+    }
+  }
+
+  const isUpcoming = variant === 'upcoming'
+  const isPast = variant === 'past'
+
   return (
-    <div className={`card hover:shadow-lg transition-shadow cursor-pointer ${
-      isUpcoming ? 'border-l-4 border-l-primary' : 'border-l-4 border-l-gray-300'
+    <div className={`card p-4 hover:shadow-popover transition-shadow duration-base cursor-pointer ${
+      isPast ? 'opacity-75' : ''
     }`}>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex-1">
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">{event.name}</h3>
-          
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm text-gray-600">
-            <div className="flex items-center">
-              <Calendar className="h-4 w-4 mr-2 text-primary" />
-              {format(new Date(event.date), 'MMM d, yyyy')}
-            </div>
-            
-            <div className="flex items-center">
-              <Users className="h-4 w-4 mr-2 text-secondary" />
-              {event.attendeeCount} attendees
-            </div>
-            
-            <div className="flex items-center">
-              <DollarSign className="h-4 w-4 mr-2 text-accent" />
-              ${event.budget.toLocaleString()}
-            </div>
-            
-            <div className="flex items-center">
-              <MapPin className="h-4 w-4 mr-2 text-gray-500" />
-              Venue #{event.venueId}
-            </div>
-          </div>
+      <div className="flex items-start justify-between mb-3">
+        <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">{event.name}</h3>
+        <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor()}`}>
+          {event.status}
+        </span>
+      </div>
+      
+      <div className="space-y-2 mb-4">
+        <div className="flex items-center text-sm text-gray-600">
+          <Calendar className="w-4 h-4 mr-2" />
+          <span>{getDateDisplay()}</span>
+          {isToday(eventDate) && (
+            <Clock className="w-4 h-4 ml-2 text-warning" />
+          )}
         </div>
         
-        <div className="mt-4 sm:mt-0 sm:ml-4">
-          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-            isUpcoming 
-              ? 'bg-primary bg-opacity-10 text-primary' 
-              : 'bg-gray-100 text-gray-600'
-          }`}>
-            {isUpcoming ? 'Upcoming' : 'Past'}
+        {venue && (
+          <div className="flex items-center text-sm text-gray-600">
+            <MapPin className="w-4 h-4 mr-2" />
+            <span className="line-clamp-1">{venue.name}</span>
+          </div>
+        )}
+        
+        <div className="flex items-center text-sm text-gray-600">
+          <Users className="w-4 h-4 mr-2" />
+          <span>{event.attendeeCount} attendees</span>
+        </div>
+      </div>
+      
+      <div className="flex items-center justify-between">
+        <div className="text-sm">
+          <span className="text-gray-500">Budget:</span>
+          <span className="ml-1 font-medium text-gray-900">
+            ${event.budget?.toLocaleString() || '0'}
           </span>
         </div>
+        
+        <button className="text-primary hover:text-primary/80 text-sm font-medium">
+          View Details
+        </button>
       </div>
     </div>
   )
